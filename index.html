@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Boss Design Tool</title>
+
+<style>
+body {
+    font-family: "Segoe UI", Arial;
+    background:#f3f2f1;
+    margin:0;
+}
+
+header {
+    background:#0078d4;
+    color:white;
+    padding:15px 30px;
+    font-size:20px;
+}
+
+.container {
+    display:grid;
+    grid-template-columns: 350px 1fr;
+    gap:20px;
+    padding:20px;
+}
+
+.card {
+    background:white;
+    padding:20px;
+    border-radius:8px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+h3 {
+    border-bottom:1px solid #ddd;
+    padding-bottom:6px;
+}
+
+label {
+    display:block;
+    margin-top:12px;
+    font-weight:600;
+}
+
+input, select {
+    width:100%;
+    padding:8px;
+    margin-top:4px;
+    border:1px solid #ccc;
+    border-radius:4px;
+}
+
+.output-grid {
+    display:grid;
+    grid-template-columns: repeat(2,1fr);
+    gap:10px;
+}
+
+.value-box {
+    padding:10px;
+    background:#fafafa;
+    border-radius:6px;
+    border:1px solid #ddd;
+}
+
+.risk {
+    padding:15px;
+    text-align:center;
+    font-weight:bold;
+    border-radius:6px;
+}
+
+.ok { background:#dff6dd; color:#107c10;}
+.bad { background:#fde7e9; color:#a80000;}
+
+pre {
+    background:#1e1e1e;
+    color:#00ff88;
+    padding:10px;
+    border-radius:6px;
+    overflow:auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>Boss Design Tool (VML Engineering)</header>
+
+<div class="container">
+
+<!-- 输入区 -->
+<div class="card">
+    <h3>Input Parameters</h3>
+
+    <label>Material</label>
+    <select id="material">
+<option>PP</option>
+<option>PA6+GF30</option>
+<option>PC</option>
+<option>ABS black</option>
+<option>ABS white</option>
+<option>ABS/PC</option>
+<option>PS</option>
+<option>SAN</option>
+
+<option>PA6</option>
+<option>PA66</option>
+<option>PA66+GF30</option>
+<option>PA46</option>
+<option>PA46+GF30</option>
+
+<option>PBT</option>
+<option>PBT+GF30</option>
+<option>POM</option>
+<option>PET</option>
+<option>PET GF30</option>
+
+<option>PC+GF30</option>
+<option>PPO</option>
+<option>PMMA</option>
+<option>ASA</option>
+
+<option>PE-HD</option>
+<option>PE-LD</option>
+<option>PVC-U</option>
+    </select>
+
+    <label>Screw Diameter d1 (mm)</label>
+    <input type="number" id="d1" value="enter d1">
+
+    <label>Base Thickness T (mm)</label>
+    <input type="number" id="T" value="enter T">
+</div>
+
+<!-- 输出区 -->
+<div class="card">
+    <h3>Calculated Results</h3>
+
+    <div class="output-grid" id="results"></div>
+
+    <h3 style="margin-top:20px">Risk Evaluation</h3>
+    <div id="risk" class="risk"></div>
+
+
+</div>
+
+</div>
+
+<script>
+
+const DB = {
+"PP":{a1:0.7,a2:2,a3:2,a4:0.7},
+"ABS black":{a1:0.8,a2:2,a3:2,a4:0.8},
+"ABS white":{a1:0.85,a2:2,a3:2,a4:0.8},
+"PA6":{a1:0.75,a2:1.85,a3:1.7,a4:0.7},
+"PA6+GF30":{a1:0.8,a2:2,a3:1.9,a4:0.8},
+"PA66":{a1:0.75,a2:1.85,a3:1.7,a4:0.7},
+"PA66+GF30":{a1:0.82,a2:2,a3:1.8,a4:0.8},
+"PBT":{a1:0.75,a2:1.85,a3:1.7,a4:0.7},
+"PBT+GF30":{a1:0.8,a2:1.8,a3:1.7,a4:0.8},
+"POM":{a1:0.75,a2:1.95,a3:2,a4:0.7},
+"PC":{a1:0.85,a2:2.5,a3:2.2,a4:0.8},
+"PC+GF30":{a1:0.85,a2:2.2,a3:2,a4:0.8},
+"PE-HD":{a1:0.75,a2:1.8,a3:1.8,a4:0.7},
+"PE-LD":{a1:0.75,a2:1.8,a3:1.8,a4:0.7},
+"PET":{a1:0.75,a2:1.85,a3:1.7,a4:0.7},
+"PET GF30":{a1:0.8,a2:1.8,a3:1.7,a4:0.8},
+"PMMA":{a1:0.85,a2:2,a3:2,a4:0.8},
+"PPO":{a1:0.85,a2:2.5,a3:2.2,a4:0.8},
+"ASA":{a1:0.78,a2:2,a3:2,a4:0.8},
+"SAN":{a1:0.77,a2:2,a3:1.9,a4:0.7},
+"PS":{a1:0.8,a2:2,a3:2,a4:0.8},
+"PVC-U":{a1:0.8,a2:2,a3:2,a4:0.8}
+
+};
+
+function calc(){
+
+    let mat = material.value;
+    let d1 = parseFloat(d1Input.value);
+    let T = parseFloat(TInput.value);
+
+    let {a1,a2,a3,a4} = DB[mat];
+
+    let data = {
+        db:a1*d1,
+        dr:a2*d1,
+        te:a3*d1,
+        tc:0.3*d1,
+        ta:0.6*T,
+        dF:1.15*d1,
+        dE:1.05*d1,
+        W1:a4*T,
+        H:(0.3*d1 + a3*d1 + d1 + 0.6*T) - T,
+        rib:0.6*a4*T
+    };
+
+    // 输出
+    results.innerHTML = Object.entries(data)
+        .map(([k,v])=>`<div class="value-box"><b>${k}</b><br>${v.toFixed(2)}</div>`)
+        .join("");
+
+    // 风险
+    let riskFlag = data.W1 > 0.8*T;
+    risk.className = "risk " + (riskFlag ? "bad":"ok");
+    risk.innerText = riskFlag ? "⚠ Sink Risk Detected" : "✔ Design OK";
+
+}
+
+// 绑定自动刷新
+const material = document.getElementById("material");
+const d1Input = document.getElementById("d1");
+const TInput = document.getElementById("T");
+
+document.querySelectorAll("input,select").forEach(el=>{
+    el.addEventListener("input",calc);
+});
+
+calc();
+
+</script>
+
+</body>
+</html>
